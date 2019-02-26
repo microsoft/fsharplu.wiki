@@ -26,7 +26,9 @@ val it : string = "[
     }
 ]"
 ```
-For more details see [Module FSharpLu.Json](FSharpLu.Json)
+If you are doing web development with [Giraffe](https://github.com/giraffe-fsharp) you can also set FSharpLu.Json as the [default serializer](https://github.com/giraffe-fsharp).
+
+For more details see [documentation for module FSharpLu.Json](FSharpLu.Json).
 
 
 ## FSharpLu.TraceLogging
