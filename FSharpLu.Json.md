@@ -134,6 +134,16 @@ The following type can be used to set FSharpLu.Json as the default JSON serializ
 See [Giraffe doc](https://github.com/giraffe-fsharp/Giraffe/blob/master/DOCUMENTATION.md#serialization) for more details.
 
 ```fs
+open Newtonsoft.Json
+open System.Threading.Tasks
+
+let Utf8EncodingWithoutBom = System.Text.UTF8Encoding(false)
+let DefaultBufferSize = 1024
+
+let Formatting = Microsoft.FSharpLu.Json.Compact.Settings.TupleAsArraySettings.formatting
+let Settings = Microsoft.FSharpLu.Json.Compact.Settings.TupleAsArraySettings.settings
+let serializer = JsonSerializer.Create Settings
+
 /// A Giraffe serializer based on FSharpLu.Json
 /// See https://github.com/giraffe-fsharp/Giraffe/blob/master/DOCUMENTATION.md#serialization
 type FSharpLuJsonSerializer () =
