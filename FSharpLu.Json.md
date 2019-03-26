@@ -140,8 +140,8 @@ open System.Threading.Tasks
 let Utf8EncodingWithoutBom = System.Text.UTF8Encoding(false)
 let DefaultBufferSize = 1024
 
-let Formatting = Microsoft.FSharpLu.Json.Compact.Settings.TupleAsArraySettings.formatting
-let Settings = Microsoft.FSharpLu.Json.Compact.Settings.TupleAsArraySettings.settings
+let Formatting = Microsoft.FSharpLu.Json.Compact.TupleAsArraySettings.formatting
+let Settings = Microsoft.FSharpLu.Json.Compact.TupleAsArraySettings.settings
 let serializer = JsonSerializer.Create Settings
 
 /// A Giraffe serializer based on FSharpLu.Json
