@@ -174,3 +174,58 @@ type FSharpLuJsonSerializer () =
             serializer.Deserialize<'T>(jsonTextReader)
             |> Task.FromResult
 ```
+
+There is a known issue in Giraffe on .Net Core 3.0 https://github.com/giraffe-fsharp/Giraffe/issues/351 where serialization fails with `Synchronous operations are disallowed. Call ReadAsync or set AllowSynchronousIO to true instead.`. The issue has now been addressed in Giraffe 4.0 (https://github.com/giraffe-fsharp/Giraffe/pull/354/files). See also related https://github.com/JamesNK/Newtonsoft.Json/issues/1193.
+@artemkv has kindly provided the corresponding workaround for FSharpLu.Json:
+```fs
+open Newtonsoft.Json
+open System.Threading.Tasks
+open System.IO
+open FSharp.Control.Tasks.V2.ContextInsensitive
+
+let Utf8EncodingWithoutBom = System.Text.UTF8Encoding(false)
+let DefaultBufferSize = 1024
+
+let Formatting = Microsoft.FSharpLu.Json.Compact.TupleAsArraySettings.formatting
+let Settings = Microsoft.FSharpLu.Json.Compact.TupleAsArraySettings.settings
+let serializer = JsonSerializer.Create Settings
+
+/// A Giraffe serializer based on FSharpLu.Json
+/// See https://github.com/giraffe-fsharp/Giraffe/blob/master/DOCUMENTATION.md#serialization
+type FSharpLuJsonSerializer() =
+    interface Giraffe.Serialization.Json.IJsonSerializer with
+        member __.SerializeToString(o: 'T) = JsonConvert.SerializeObject(o, Formatting, Settings)
+
+        member __.SerializeToBytes<'T>(o: 'T): byte array =
+            JsonConvert.SerializeObject(o, Formatting, Settings)
+            |> System.Text.Encoding.UTF8.GetBytes
+
+        member __.SerializeToStreamAsync (x : 'T) (stream : Stream) = 
+            task {
+                use memoryStream = new MemoryStream()
+                use streamWriter = new StreamWriter(memoryStream, Utf8EncodingWithoutBom)
+                use jsonTextWriter = new JsonTextWriter(streamWriter)
+                serializer.Serialize(jsonTextWriter, x)
+                jsonTextWriter.Flush()
+                memoryStream.Seek(0L, SeekOrigin.Begin) |> ignore
+                do! memoryStream.CopyToAsync(stream)
+            } :> Task
+
+        member __.Deserialize<'T>(json: string): 'T =
+            JsonConvert.DeserializeObject<'T>(json, Settings)
+
+        member __.Deserialize<'T>(bytes: byte []): 'T =
+            let json = System.Text.Encoding.UTF8.GetString bytes
+            JsonConvert.DeserializeObject<'T>(json, Settings)
+
+        member __.DeserializeAsync(stream: System.IO.Stream): Task<'T> =
+            task {
+                use memoryStream = new MemoryStream()
+                do! stream.CopyToAsync(memoryStream)
+                memoryStream.Seek(0L, SeekOrigin.Begin) |> ignore
+                use streamReader = new StreamReader(memoryStream)
+                use jsonTextReader = new JsonTextReader(streamReader)
+                return serializer.Deserialize<'T>(jsonTextReader)
+            }
+```
+
